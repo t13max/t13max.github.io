@@ -4,7 +4,11 @@ on:
   push:
     branches:
       - master
-      - games
+  workflow_call:
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
 
 permissions:
   contents: write  # 必须加 否则 github_token 没权限 push
@@ -15,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: master
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -31,13 +37,24 @@ jobs:
           hexo clean
           hexo generate
 
-      - name: Fetch games branch
+      - name: Checkout games
+        uses: actions/checkout@v4
+        with:
+          ref: games
+          path: games-source
+
+      - name: Include standalone pages
+        shell: bash
         run: |
+          shopt -s nullglob
           mkdir -p ./public/games
-          git fetch origin games
-          git checkout origin/games -- .  
-          cp -r fiction-editor/ ./public/games/
-          cp -r fish/ ./public/games/
+          for entry in games-source/*/index.html; do
+            if [[ "$entry" == games-source/birthday/index.html ]]; then continue; fi
+            cp -R "$(dirname "$entry")" ./public/games/
+          done
+          for page in games-source/birthday/*.html; do
+            cp "$page" ./public/games/
+          done
 
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v3
