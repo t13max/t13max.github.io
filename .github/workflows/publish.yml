@@ -1,0 +1,12 @@
+name: Publish games
+
+on:
+  push:
+    branches: [games]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    uses: t13max/t13max.github.io/.github/workflows/deploy.yml@master
