@@ -9,7 +9,7 @@
 body { margin:0; background:#090741; color:#fff5cf; font-family:"PingFang SC","Microsoft YaHei",sans-serif; overflow:hidden }
 main { display:grid; place-items:center; width:100vw; height:100vh; height:100dvh; overflow:hidden; isolation:isolate }
 #scene { position:relative; width:min(100vw,177.78vh); width:min(100vw,177.78dvh); height:min(100vh,76vw); height:min(100dvh,76vw); container-type:size }
-#art, #ambient { position:absolute; width:100%; height:100%; inset:0 }
+#art, #ambient { position:absolute; width:100%; height:100%; left:0; top:0 }
 #ambient { object-fit:cover; filter:blur(24px) brightness(.6); transform:scale(1.12); z-index:-1 }
 #art { mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent); }
 @media (max-aspect-ratio:16/9) { #art { mask-image:linear-gradient(transparent,#000 4%,#000 96%,transparent) } }
@@ -17,7 +17,7 @@ main { display:grid; place-items:center; width:100vw; height:100vh; height:100dv
   #scene { width:min(100vw,73vh); width:min(100vw,73dvh); height:min(100vh,220vw); height:min(100dvh,220vw) }
   #art { mask-image:none }
 }
-header { position:absolute; inset:5% 0 auto; text-align:center; pointer-events:none }
+header { position:absolute; left:0; right:0; top:5%; text-align:center; pointer-events:none }
 .eyebrow { display:flex; align-items:center; justify-content:center; gap:1em; font:bold 1.25cqw Georgia,serif; letter-spacing:.32em; color:#ffdf91; text-shadow:0 0 9px #f4916f }
 .eyebrow::before,.eyebrow::after { content:""; width:5em; height:1px; background:linear-gradient(90deg,transparent,#ffdf91) }
 .eyebrow::after { transform:rotate(180deg) }
@@ -36,12 +36,12 @@ button:focus-visible { outline:3px solid white; outline-offset:3px }
 #music { position:fixed; top:max(16px,env(safe-area-inset-top)); right:max(16px,env(safe-area-inset-right)); width:44px; height:44px; border-radius:50%; background:#100d42aa; border:1px solid #ffe5adba; display:grid; place-items:center }
 #music[aria-pressed=true] { background:#ffe6a6; color:#6a2949 }
 #music[aria-pressed=true] .slash { display:none }
-#friends { position:absolute; inset:0; touch-action:none; user-select:none; -webkit-user-select:none }
+#friends { position:absolute; z-index:1; top:0; left:0; width:100%; height:100%; touch-action:none; user-select:none; -webkit-user-select:none }
 header, #music { z-index:3 }
 #speech { z-index:4 }
 #sky { z-index:5 }
-.actor { position:absolute; transform:translate(-50%,-50%); pointer-events:none; filter:drop-shadow(0 5px 4px #32102980); line-height:0 }
-.actor img { width:100%; transition:scale .2s; transform-origin:50% 80% }
+.actor { appearance:none; position:absolute; transform:translate(-50%,-50%); pointer-events:none; filter:drop-shadow(0 5px 4px #32102980); line-height:0 }
+.actor img { display:block; width:100%; height:auto; transition:scale .2s; transform-origin:50% 80% }
 .actor.hover img { scale:1.035 }
 .actor.hover, .actor[aria-pressed=true] { filter:drop-shadow(0 0 3px white) drop-shadow(0 0 10px #ffbf51) }
 .candle { position:absolute; width:4%; height:30%; bottom:70%; border-radius:15%; background:repeating-linear-gradient(-45deg,#fff5cb 0 10%,#ff4360 11% 21%); box-shadow:inset -2px 0 #ad321a55 }
@@ -108,6 +108,19 @@ body:not(.won) :is(h1,#wish,#unwrap), .won #intro { display:none }
   #music { width:38px; height:38px }
 }
 @media (prefers-reduced-motion:reduce) { #sky i { animation:none } }
+@supports not (width:1cqw) {
+  #intro strong, h1 { font-size:6vw }
+  #guide, .eyebrow { font-size:2vw }
+  @media(max-aspect-ratio:1/1) {
+    #intro strong, h1 { font-size:10vw }
+    #guide { font-size:4vw }
+    .eyebrow { font-size:2.5vw }
+  }
+}
+@media (pointer:coarse) {
+  .actor:not([aria-pressed=true]):not(.ready), #ambient { filter:none }
+  #ambient { opacity:.35 }
+}
 </style>
 </head>
 <body>
@@ -147,9 +160,9 @@ const reduced = matchMedia('(prefers-reduced-motion:reduce)');
 
 // 顺序即默认叠放顺序。坐标为 [中心 x%, 中心 y%, 宽度%]，素材对应文件末尾的 asset-ID。
 const cast = [
-  {id:'tongyao', name:'童谣', wide:[39,56,22], tall:[32,43,39], lines:['祝兽兽吃得香，睡得甜，天天有惊喜！','拍照啦！三、二、一，茄子！']},
+  {id:'caimao', name:'菜猫', wide:[39,56,22], tall:[32,43,39], lines:['猫耳朵听见啦，有人在偷偷许愿！','今天最甜的那颗草莓留给兽兽！']},
   {id:'shoushou', name:'兽兽', wide:[61,54,23], tall:[68,42,40], lines:['我的愿望？明年还要一起过！','今天我戴皇冠，明天继续带队！']},
-  {id:'caimao', name:'菜猫', wide:[18,56,24], tall:[21,60,45], lines:['猫耳朵听见啦，有人在偷偷许愿！','今天最甜的那颗草莓留给兽兽！']},
+  {id:'tongyao', name:'童谣', wide:[18,56,24], tall:[21,60,45], lines:['祝兽兽吃得香，睡得甜，天天有惊喜！','拍照啦！三、二、一，茄子！']},
   {id:'baishuang', name:'白霜', wide:[82,55,24], tall:[79,60,45], lines:['礼物藏在盒子里，祝福当面说。生日快乐！','今晚全队集合，陪寿星看烟花！']},
   {id:'gift', name:'礼物', wide:[94,65,12], tall:[50,59,23], action:openGift},
   {id:'sweets', name:'马卡龙', wide:[22,92,10], tall:[50,94,21], lines:['草莓、香草、蓝莓，寿星先挑！']},
@@ -180,21 +193,38 @@ const layout = () => portrait.matches ? 'tall' : 'wide';
 const actors = new Map();
 let selected, drag, hovered;
 
-// 素材解码一次，保留 alpha 通道用于穿透透明区域。
+// 先用普通图片加载角色。透明命中检测按需建立小尺寸蒙版，不阻塞显示。
+function alphaMask(img) {
+  const canvas = document.createElement('canvas');
+  const w = canvas.width = 192;
+  const h = canvas.height = 192;
+  try {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img,0,0,w,h);
+    return ctx.getImageData(0,0,w,h).data;
+  } catch {
+    // 内置浏览器可能限制像素读取，仍允许按角色范围点击。
+    return null;
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+
 async function decodeSprite(src) {
   const img = new Image();
   img.alt = '';
   img.draggable = false;
-  img.src = src;
-  await img.decode();
-  const canvas = document.createElement('canvas');
-  const w = canvas.width = img.naturalWidth;
-  const h = canvas.height = img.naturalHeight;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(img,0,0);
-  const pixels = ctx.getImageData(0,0,w,h).data;
+  await new Promise((resolve,reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+    img.src = src;
+  });
+  let mask;
   return {img, contains(x,y) {
-    return x>=0 && x<1 && y>=0 && y<1 && pixels[(Math.floor(y*h)*w+Math.floor(x*w))*4+3]>40;
+    if (!(x>=0 && x<1 && y>=0 && y<1)) return false;
+    if (mask === undefined) mask = alphaMask(img);
+    return !mask || mask[(Math.floor(y*192)*192+Math.floor(x*192))*4+3]>40;
   }};
 }
 
@@ -232,7 +262,10 @@ class Actor {
     const [x,y,w] = this.position;
     this.el.style.left = x+'%';
     this.el.style.top = y+'%';
-    this.el.style.width = 'min('+w+'%, '+w*(portrait.matches ? .58 : 1.66)+'cqh)';
+    // 用已排版的场景尺寸计算角色宽度，首帧尚未取得尺寸时按百分比显示。
+    const limit = scene.clientHeight * (portrait.matches ? .58 : 1.66);
+    const base = Math.min(scene.clientWidth, limit);
+    this.el.style.width = base ? base*w/100+'px' : w+'%';
   }
   moveTo(x,y) {
     this.positions[layout()] = [x,y,this.position[2]];
@@ -344,14 +377,19 @@ document.addEventListener('DOMContentLoaded', () => {
     byId('art').src = byId('ambient').src = byId(portrait.matches?'asset-portrait':'asset-bg').textContent.trim();
   }
   backdrop();
-  portrait.addEventListener('change',backdrop);
   for (const config of cast) actors.set(config.id,new Actor(config));
-  portrait.addEventListener('change', () => {
+  function relayout() {
+    backdrop();
     drag = null;
     actors.forEach(actor => actor.place());
-  });
+  }
+  const resizeActors = () => actors.forEach(actor => actor.place());
+  if (window.ResizeObserver) new ResizeObserver(resizeActors).observe(scene);
+  else window.addEventListener('resize',resizeActors);
+  window.addEventListener('pageshow',resizeActors);
+  if (portrait.addEventListener) portrait.addEventListener('change',relayout);
+  else portrait.addListener(relayout);
 });
-
 
 // 寻宝进度和场景对象分离。礼物和蛋糕始终可以点击。
 const guests = ['caimao','tongyao','shoushou','baishuang','chaos-cat','green','red','doctor'];
