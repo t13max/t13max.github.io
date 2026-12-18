@@ -53,6 +53,9 @@ main{padding:10px 12px 44px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));
 @media(prefers-reduced-motion:reduce){.float{animation:none}}
 .mat i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.order{margin:12px 0;padding:15px;background:#102634;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}.order p{margin:5px 0}.order .art{width:64px;height:64px}.order>div:first-of-type{flex:1;min-width:140px}
 @media(max-width:750px){.tabs{gap:6px}.tools .tabs button{padding-inline:4px}.parent{z-index:1}header .center{gap:5px}#cash{font-size:13px}header button{padding:6px}}
+.catch{color:var(--mint);border-color:#41897c;background:#153d40;font-weight:bold}
+.recycle{margin-bottom:14px}.recycle button{flex-shrink:0}.controls{gap:0}.controls button{padding:7px}
+@media(max-width:450px){.controls button{font-size:13px;padding:6px}.kicker{letter-spacing:1px}.catchActions{flex-wrap:wrap;gap:6px}.catchActions button{padding:8px;font-size:14px}.tools input{width:96px}.recycle{flex-wrap:wrap}}
 </style>
 <header><div class="center"><svg width="33" height="36" viewBox="0 0 40 40" stroke="#75f5db" fill="none" stroke-width="2"><path d="M20 2 36 11V29L20 38 4 29V11Z"/><path d="M20 7Q21 19 33 20Q21 21 20 33Q19 21 7 20Q19 19 20 7" fill="#75f5db"/></svg><h1>异常物融合所</h1></div>
 <nav id="modes"></nav><div class="center"><span id="cash" class="batt"></span><button onclick="help()">指南</button></div></header>
@@ -71,7 +74,7 @@ main{padding:10px 12px 44px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));
 <g fill="#091929" stroke="#091929"><path d="M0 0Q200 155 392 0M1090 0Q1220 132 1500 8" fill="none" stroke-width="3"/>
 <path d="M0 338 251 304 489 355 1030 355 1290 310 1500 350V470H0"/>
 <g id="lamps" fill="#ffdc95" stroke="none"></g></g></svg>
-<div id="stage"><div class="row"><div class="kicker">FUSION LAB &nbsp; / &nbsp; 01</div><button class="clear" onclick="resetSlots()">↺ 清空融合仓</button></div>
+<div id="stage"><div class="row"><div class="kicker">FUSION LAB &nbsp; / &nbsp; 01</div><div class="center controls"><button class="clear" onclick="resetSlots()">↺ 清空融合仓</button><button class="clear" onclick="restartGame()">重玩</button></div></div>
 <div class="rig"><div id="left" class="parent"></div>
 <svg id="pod" viewBox="0 0 300 290" aria-label="融合仓">
 <defs>
@@ -330,7 +333,19 @@ const RULES = {
   labels:['通用','同步','造物','领地'],
   gold:'后备隐藏能源5 天性乐观5 活力四射5 电表倒转2 又重又硬 念力小子 思想减负 生命在于运动 神枪手 工作狂 合众为一 食草动物 噩梦水域 全图视野 风情万种 月亮钻石 白银绅士 真正的卷王 反精神内耗 星尘亲和 非完美永动 超大杯 买一送一 再来一瓶 无中生有 干净卫生 精准时刻 月色突袭 顶级牛马 大力出奇迹'.split(' ')
 }
+// 免费捕捉：评级分别抽取，留出少量白板、单金和高评级个体。
+const WILD={ratings:[.4,.3,.2,.08,.02],blank:.12,gold:.03}
+function captureWild(){
+  const rank=()=>draw(WILD.ratings.map((p,i)=>({p,x:i+1})))
+  const x=item(pick(names),rank(),rank()), roll=Math.random()
+  if(roll>=WILD.blank){
+    const slot=pick([0,1]), rich=roll<WILD.blank+WILD.gold
+    x.t[slot]=pick(pools(x.n)[slot].filter(t=>gold(t,slot)===rich))
+  }
+  return x
+}
 const SHOP = {
+  minResale:5000,
   start:5000000, refresh:20000, spread:.14, resale:.9, spent:.38,
   orderFee:30000, orderPremium:1.6, singleFive:2.3, special:5,
   demand:{远归之蝶:1.25,活性凝胶:1.22,低语孤狼:1.18,电鳗:1.16,异维大猫:1.12,红龙:1.15,皆斩:1.1},
@@ -370,7 +385,7 @@ function value(x){
   return baseValue(x)*(SHOP.demand[x.n]||1)*premium
 }
 function price(x){return Math.max(1,Math.round(value(x)*(1+SHOP.spread*(Math.random()*2-1))))}
-const sell=x=>Math.max(1,Math.round(x.price*SHOP.resale*(x.used?SHOP.spent:1)))
+const sell=x=>Math.max(SHOP.minResale,Math.round(x.price*SHOP.resale*(x.used?SHOP.spent:1)))
 function stock(order){
   const wanted=order&&order.t[3]+'诱变剂-'+order.n
   const agent=mutagens.includes(wanted)?wanted:pick(mutagens),list=[]
@@ -614,6 +629,7 @@ function render(){
   $('go').disabled=!(set[0]&&set[1])
   if(god){preview();return}
   $('main').innerHTML='<div class="row tools"><div class="tabs">'+['我的背包 '+game.bag.length,'商店','出售','求购单'].map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="switchTab('+i+')">'+s+'</button>').join('')+'</div><div class="row">'+(tab===1?'<button onclick="refresh()">↻ 刷新 '+batt(SHOP.refresh)+'</button>':'')+'<input id="search" placeholder="名称 / 词条" oninput="query=this.value;cards()"><select aria-label="筛选" id="filter" onchange="filter=this.value;cards()"><option value="">全部</option><option>可作主体</option><option>白板</option><option>双五</option><option>金词条</option><option>材料</option><option>诱变剂</option><option>动物</option><option>已融合</option></select></div></div><div id="hint"></div><div class="grid" id="cards"></div>'
+  if(tab===0)$('search').insertAdjacentHTML('beforebegin','<button class="catch" onclick="capture()">免费捕捉</button>')
   if(tab===3){
     $('search').parentElement.innerHTML='<button onclick="guideBuilds()">毕业图鉴</button><button onclick="renew()">↻ 换单 '+batt(SHOP.orderFee)+'</button>'
     return orderView()
@@ -639,6 +655,10 @@ function slotFor(x){
 }
 function cards(){
   $('hint').innerHTML=target<0?'':'<div class="row"><b class="mint">选择'+(target<2?'主体 '+(target?'B':'A'):'材料 '+(target-1)+'（将消耗）')+'</b><button onclick="target=-1;render()">取消</button></div>'
+  if(tab===2){
+    const size=recycleList().length
+    $('hint').innerHTML='<div class="row recycle"><small>随时出售，最低 '+fmt(SHOP.minResale)+' 电池。批量回收检查整个背包，保留白板、带 5 和金词条。</small><button onclick="recycle()" '+(size?'':'disabled')+'>回收杂词条 '+size+'</button></div>'
+  }
   const list=(tab===1?game.shop:game.bag).filter(x=>(x.n+notes(x)).includes(query.trim())&&(!filter||({'可作主体':!x.used&&!x.mat,'白板':!x.t.some(Boolean),'双五':perfect(x),'金词条':count(x),'材料':x.mat,'诱变剂':x.mut,'动物':animals.includes(x.n),'已融合':x.used})[filter]))
   $('cards').innerHTML=list.map(x=>{
     const i=slotFor(x),placed=slots.includes(x)
@@ -646,6 +666,11 @@ function cards(){
     const action=tab===1?'买入 '+batt(x.price):tab===2?(placed?'已放入仓':'出售 '+batt(sell(x))):placed?'取回':i<0?'不可放入':i<2?'＋ 放入主体 '+(i?'B':'A'):'＋ 放入材料'
     return card(x,'<button '+(disabled?'disabled':'')+' onclick="act('+x.id+')">'+action+'</button>')
   }).join('')||'<p class="muted">暂无符合条件的物品</p>'
+}
+function sellOne(x){
+  if(slots.includes(x)||!game.bag.includes(x))return
+  game.bag.splice(game.bag.indexOf(x),1);game.cash+=sell(x)
+  save();render();notify('已出售 '+x.n+' · +'+fmt(sell(x))+' 电池')
 }
 function act(id){
   const list=tab===1?game.shop:game.bag,x=list.find(a=>a.id===id)
@@ -660,11 +685,34 @@ function act(id){
   if(tab===1){
     if(game.cash<x.price)return
     game.cash-=x.price;game.bag.unshift(x);notify(x.n+' 已收入背包')
-  }else{
-    if(slots.includes(x))return
-    game.cash+=sell(x);notify('已出售 '+x.n+' · +'+fmt(sell(x))+' 电池')
-  }
+  }else return sellOne(x)
   list.splice(list.indexOf(x),1);save();render()
+}
+function capture(){
+  if(god)return
+  const x=register(captureWild())
+  game.bag.unshift(x);save();switchTab(0)
+  openBox('捕捉成功 · 已放入背包',card(x)+'<div class="center catchActions"><button id="sellCatch">卖出 '+batt(sell(x))+'</button><button onclick="closeBox()">留下</button><button class="primary" onclick="capture()">再捕一只</button></div>')
+  $('sellCatch').onclick=()=>{closeBox();sellOne(x)}
+}
+function recycleList(){
+  return game.bag.filter(x=>!x.mat&&!slots.includes(x)&&x.a<5&&x.b<5&&x.t.some(Boolean)&&!count(x))
+}
+function recycle(){
+  const items=recycleList()
+  if(!items.length)return
+  const total=items.reduce((s,x)=>s+sell(x),0)
+  openBox('确认回收 '+items.length+' 只','<p class="muted">以下异常物将从背包移除。白板、带 5、金词条、消耗品和仓内物品已排除。</p><div class="odds">'+items.map(x=>'<div class="row"><span>'+x.n+' '+label(x)+'<br><small>'+notes(x)+'</small></span>'+batt(sell(x))+'</div>').join('')+'</div><div class="center"><button onclick="closeBox()">取消</button><button class="primary" id="confirmSale">回收 · '+fmt(total)+' 电池</button></div>')
+  $('confirmSale').onclick=()=>{
+    const sold=new Set(items)
+    game.bag=game.bag.filter(x=>!sold.has(x))
+    game.cash+=total;closeBox();save();render();notify('已回收 '+items.length+' 只 · +'+fmt(total)+' 电池')
+  }
+}
+function restartGame(){
+  if(!confirm('重玩会清空当前背包、电池、商店和订单，恢复初始进度。确定重玩？'))return
+  game=fresh();slots.fill(null);lab.fill(null);clearTimeout(timer);$('toast').hidden=true
+  save();closeBox();mode(false)
 }
 function refresh(){
   if(game.cash<SHOP.refresh)return notify('电池不足，可出售背包物品')
@@ -729,8 +777,8 @@ function preview(){
   $('more').click()
 }
 function help(){
-  openBox('融合指南','<p>数字依次为异能 / 活性。55 表示双五，553 金表示双五且有三个金色词条。多等级词条仅保留最高档。</p><p>游玩模式中，点背包卡片下方按钮依次装入，也可先点指定仓位。再次点仓位取回。融合立即完成，两个主体保留但次数耗尽，三格选填材料会被消耗。已融合的异常物仍能出售或用作材料。</p><p>商店每次刷新花费 '+fmt(SHOP.refresh)+' 电池。报价浮动 ±'+Math.round(SHOP.spread*100)+'%，回收价按买价折算。金色分类、价格和初始资金属于本地游戏设定。进度保存在此浏览器。K 为千，M 为百万。普通白板约 60–80K，单 5 和热门品种有溢价。双五杂词条基价 1M，普通双五三金 5M，异象专属双五三金 25M。求购单只收 553 金或 554 金，必须匹配全部指定词条，允许交付已耗尽次数的异常物。</p><p>每次可选一份事件诱变剂。仅在产出匹配品种时赋予对应特性，其他品种不会获得，材料仍会消耗。月之预兆与逆轨星临不能遗传，其他事件特性也暂按此模拟。</p><h3>模型范围</h3><p>主体种类平分基础概率，同种材料提高对应权重。通用、类型、家具或动物分组计算，单份基础 50%，无竞争时每只白板材料加 10 个百分点。组内不同词条按份数竞争。异能和活性分别抽取。</p><p>评级参考社区模型，第四槽将部分异色独立计算，属于模拟扩展。暂未模拟全部异色、剧本技能、鱼类与技能诱变剂。预测与抽取使用同一模型，无法保证与游戏服务器一致。</p><p><a target="_blank" rel="noopener" href="https://www.taptap.cn/moment/718132234715924386">官方说明</a> · <a target="_blank" rel="noopener" href="https://www.taptap.cn/moment/732686739834930353">异象规则</a> · <a target="_blank" rel="noopener" href="https://www.oncehub.de/en/fusion">OnceHub 模型</a> · <a target="_blank" rel="noopener" href="https://xingchuan.wiki/once-human/deviants/traits/">特性表</a> · <a target="_blank" rel="noopener" href="https://xingchuan.wiki/once-human/deviants/fusion/">材料表</a></p><button id="restart">重新开局</button>')
-  $('restart').onclick=()=>{if(confirm('清除当前背包、商店和电池，重新开始？')){game=fresh();slots.fill(null);save();closeBox();mode(false)}}
+  openBox('融合指南','<p>数字依次为异能 / 活性。55 表示双五，553 金表示双五且有三个金色词条。多等级词条仅保留最高档。</p><p>游玩模式中，点背包卡片下方按钮依次装入，也可先点指定仓位。再次点仓位取回。融合立即完成，两个主体保留但次数耗尽，三格选填材料会被消耗。已融合的异常物仍能出售或用作材料。</p><p>背包里可以无限免费捕捉，每次获得一只异常物，有机会获得白板或单金。出售页可单卖或批量回收杂词条。刷新页面保留存档，点击重玩并确认后才重置。</p><p>商店每次刷新花费 '+fmt(SHOP.refresh)+' 电池。报价浮动 ±'+Math.round(SHOP.spread*100)+'%，回收价按买价折算。金色分类、价格和初始资金属于本地游戏设定。进度保存在此浏览器。K 为千，M 为百万。普通白板约 60–80K，单 5 和热门品种有溢价。双五杂词条基价 1M，普通双五三金 5M，异象专属双五三金 25M。求购单只收 553 金或 554 金，必须匹配全部指定词条，允许交付已耗尽次数的异常物。</p><p>每次可选一份事件诱变剂。仅在产出匹配品种时赋予对应特性，其他品种不会获得，材料仍会消耗。月之预兆与逆轨星临不能遗传，其他事件特性也暂按此模拟。</p><h3>模型范围</h3><p>主体种类平分基础概率，同种材料提高对应权重。通用、类型、家具或动物分组计算，单份基础 50%，无竞争时每只白板材料加 10 个百分点。组内不同词条按份数竞争。异能和活性分别抽取。</p><p>评级参考社区模型，第四槽将部分异色独立计算，属于模拟扩展。暂未模拟全部异色、剧本技能、鱼类与技能诱变剂。预测与抽取使用同一模型，无法保证与游戏服务器一致。</p><p><a target="_blank" rel="noopener" href="https://www.taptap.cn/moment/718132234715924386">官方说明</a> · <a target="_blank" rel="noopener" href="https://www.taptap.cn/moment/732686739834930353">异象规则</a> · <a target="_blank" rel="noopener" href="https://www.oncehub.de/en/fusion">OnceHub 模型</a> · <a target="_blank" rel="noopener" href="https://xingchuan.wiki/once-human/deviants/traits/">特性表</a> · <a target="_blank" rel="noopener" href="https://xingchuan.wiki/once-human/deviants/fusion/">材料表</a></p><button id="restart">重新开局</button>')
+  $('restart').onclick=restartGame
 }
 scene();save();render()
 </script></html>
